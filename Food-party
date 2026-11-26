@@ -1,0 +1,336 @@
+<!DOCTYPE html>const SUPABASE_URL = 'https://fxdalgcbzkgscbsrylkj.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_CUejAoa1chs3toJPjJlJnQ_lrC1C2ra';
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<title>Staff Potluck 🍽️</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍽️</text></svg>">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  body{background:#0b1020;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic","Noto Sans",sans-serif;-webkit-tap-highlight-color:transparent}
+  .blob{position:fixed;border-radius:9999px;filter:blur(90px);opacity:.35;z-index:-1;pointer-events:none}
+  .glass{background:rgba(255,255,255,.06);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.1)}
+  .inp{width:100%;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px 14px;color:#fff;font-size:16px;outline:none;transition:.2s}
+  .inp:focus{border-color:#a78bfa;box-shadow:0 0 0 3px rgba(167,139,250,.25)}
+  .inp::placeholder{color:rgba(255,255,255,.35)}
+  .chip{padding:8px 12px;border-radius:999px;font-size:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#e2e8f0;transition:.2s;cursor:pointer}
+  .chip.on{background:var(--c,#a78bfa);border-color:var(--c,#a78bfa);color:#0b1020;font-weight:600}
+  .chip:active{transform:scale(.95)}
+  .hype{display:flex;align-items:center;gap:6px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);font-size:15px;transition:.2s;flex-shrink:0}
+  .hype.on{background:rgba(249,115,22,.25);border-color:#f97316}
+  .hype:active{transform:scale(.92)}
+  @keyframes pop-in{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+  .card-in{animation:pop-in .45s ease both}
+  @keyframes bump{40%{transform:scale(1.35) rotate(-8deg)}100%{transform:none}}
+  .bump{animation:bump .4s}
+  @keyframes pulse-dot{0%,100%{opacity:1}50%{opacity:.35}}
+  .live-dot{animation:pulse-dot 1.8s infinite}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="min-h-screen text-slate-100 antialiased">
+<div class="blob" style="width:340px;height:340px;background:#7c3aed;top:-80px;left:-80px"></div>
+<div class="blob" style="width:300px;height:300px;background:#f97316;bottom:-80px;right:-80px"></div>
+
+<header class="sticky top-0 z-30 glass" style="padding-top:env(safe-area-inset-top)">
+  <div class="max-w-xl mx-auto px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-orange-400 to-pink-500 flex items-center justify-center"><i data-lucide="utensils" class="w-5 h-5 text-white"></i></div>
+      <div>
+        <h1 class="font-extrabold text-lg leading-tight">Staff Potluck</h1>
+        <p class="text-xs text-slate-400 flex items-center gap-1.5"><span id="dot" class="w-2 h-2 rounded-full bg-slate-500 inline-block"></span><span id="liveTxt">Connecting…</span></p>
+      </div>
+    </div>
+    <button id="qrBtn" class="glass rounded-2xl px-3.5 py-2.5 flex items-center gap-2 text-sm font-semibold active:scale-95 transition" aria-label="Show QR code">
+      <i data-lucide="qr-code" class="w-5 h-5"></i><span>Share</span>
+    </button>
+  </div>
+</header>
+
+<main class="max-w-xl mx-auto px-4 pt-5 space-y-5" style="padding-bottom:calc(6rem + env(safe-area-inset-bottom))">
+  <div id="cfg" class="hidden rounded-2xl border border-amber-400/40 bg-amber-400/10 text-amber-100 p-4 text-sm">
+    ⚙️ <b>Setup needed:</b> paste your <code>SUPABASE_URL</code> and <code>SUPABASE_ANON_KEY</code> at the top of the <code>&lt;script&gt;</code> tag in index.html.
+  </div>
+
+  <section class="grid grid-cols-3 gap-3 text-center">
+    <div class="glass rounded-2xl py-3"><div id="sDishes" class="text-2xl font-extrabold">0</div><div class="text-xs text-slate-400">Dishes</div></div>
+    <div class="glass rounded-2xl py-3"><div id="sPeople" class="text-2xl font-extrabold">0</div><div class="text-xs text-slate-400">Teachers</div></div>
+    <div class="glass rounded-2xl py-3"><div id="sHype" class="text-2xl font-extrabold">0</div><div class="text-xs text-slate-400">🔥 Hype</div></div>
+  </section>
+
+  <section class="glass rounded-3xl p-5">
+    <h2 class="font-bold text-lg mb-4 flex items-center gap-2"><i data-lucide="chef-hat" class="w-5 h-5 text-orange-400"></i> What are you bringing?</h2>
+    <form id="form" class="space-y-3" autocomplete="off">
+      <input id="name" class="inp" dir="auto" maxlength="40" placeholder="Your name" required>
+      <input id="dish" class="inp" dir="auto" maxlength="60" placeholder="Dish or item (e.g. Baklava)" required>
+      <div id="cats" class="flex flex-wrap gap-2" role="radiogroup" aria-label="Category"></div>
+      <input id="notes" class="inp" dir="auto" maxlength="80" placeholder="Quick note (optional)">
+      <div id="tags" class="flex flex-wrap gap-2"></div>
+      <button id="btn" type="submit" class="w-full rounded-2xl py-3.5 font-bold text-base bg-gradient-to-r from-orange-400 via-pink-500 to-violet-500 text-white shadow-lg shadow-pink-500/20 active:scale-[.98] transition disabled:opacity-60 flex items-center justify-center gap-2">
+        <i data-lucide="send" class="w-5 h-5"></i><span id="btnTxt">Add to the table</span>
+      </button>
+    </form>
+  </section>
+
+  <section class="glass rounded-3xl p-5">
+    <h2 class="font-bold text-lg mb-3 flex items-center gap-2"><i data-lucide="scale" class="w-5 h-5 text-sky-400"></i> Table balance</h2>
+    <div id="bar" class="flex h-4 rounded-full overflow-hidden bg-white/10"></div>
+    <div id="legend" class="flex flex-wrap gap-x-4 gap-y-1.5 mt-3 text-sm text-slate-300"></div>
+    <div id="alerts" class="space-y-2 mt-4"></div>
+  </section>
+
+  <section>
+    <h2 class="font-bold text-lg mb-3 flex items-center gap-2"><i data-lucide="radio" class="w-5 h-5 text-pink-400"></i> Live feed</h2>
+    <div id="feed" class="space-y-3"></div>
+  </section>
+</main>
+
+<div id="modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-5 bg-black/70 backdrop-blur-sm">
+  <div class="glass rounded-3xl p-6 w-full max-w-xs text-center card-in" style="background:rgba(20,26,48,.9)">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="font-bold text-lg">Join the potluck</h3>
+      <button id="qrClose" class="p-1.5 rounded-xl hover:bg-white/10" aria-label="Close"><i data-lucide="x" class="w-5 h-5"></i></button>
+    </div>
+    <div class="bg-white rounded-2xl p-4 inline-block"><div id="qr"></div></div>
+    <p id="qrUrl" class="text-xs text-slate-400 mt-3 break-all" dir="ltr"></p>
+    <div class="flex gap-2 mt-4">
+      <button id="copyBtn" class="flex-1 chip flex items-center justify-center gap-2 py-2.5"><i data-lucide="copy" class="w-4 h-4"></i>Copy link</button>
+      <button id="shareBtn" class="flex-1 chip flex items-center justify-center gap-2 py-2.5"><i data-lucide="share-2" class="w-4 h-4"></i>Share</button>
+    </div>
+    <p class="text-xs text-slate-500 mt-3">Screenshot this and drop it in the WhatsApp group.</p>
+  </div>
+</div>
+
+<div id="toast" class="fixed left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-2xl text-sm font-medium shadow-xl max-w-[90%] text-center transition-opacity duration-300 pointer-events-none" style="bottom:calc(1.5rem + env(safe-area-inset-bottom));opacity:0"></div>
+
+<script>
+  // ============ PASTE YOUR SUPABASE KEYS HERE ============
+  const SUPABASE_URL = "https://YOUR-PROJECT-ID.supabase.co";
+  const SUPABASE_ANON_KEY = "YOUR-ANON-PUBLIC-KEY";
+  // =======================================================
+
+  const CATS = {
+    'Main Dish':      { emoji: '🍛', color: '#f97316' },
+    'Snacks & Sides': { emoji: '🥨', color: '#eab308' },
+    'Desserts':       { emoji: '🍰', color: '#ec4899' },
+    'Drinks':         { emoji: '🥤', color: '#38bdf8' },
+    'Plates & Cups':  { emoji: '🍽️', color: '#a78bfa' }
+  };
+  const CAT_KEYS = Object.keys(CATS);
+  const TAGS = ['Homemade', 'Sweet', 'Savory', 'Vegetarian'];
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+
+  const configured = /^https?:\/\//.test(SUPABASE_URL) && !SUPABASE_URL.includes('YOUR-PROJECT') && !SUPABASE_ANON_KEY.includes('YOUR-ANON');
+  const db = configured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+  let items = [];
+  let selCat = CAT_KEYS[0];
+  let bumpId = null;
+  const seen = new Set();
+  const hyped = new Set(store.get('potluck_hyped', []));
+  const saveHyped = () => store.set('potluck_hyped', [...hyped]);
+
+  // ---------- Toast ----------
+  let toastTimer;
+  function toast(msg, type) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.style.background = type === 'err' ? '#dc2626' : '#1e293b';
+    t.style.border = '1px solid rgba(255,255,255,.15)';
+    t.style.opacity = 1;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.style.opacity = 0; }, 2800);
+  }
+
+  // ---------- Smart alerts ----------
+  function alerts(c, total) {
+    if (!total) return [{ t: 'info', m: "🍽️ The table is empty. Be the legend who brings the very first dish!" }];
+    const a = [];
+    const mains = c['Main Dish'], sides = c['Snacks & Sides'], sweets = c['Desserts'];
+    if (!c['Drinks']) a.push({ t: 'warn', m: `🥤 Zero drinks! ${total} dish${total > 1 ? 'es' : ''} and nothing to wash them down. Someone bring juice, please!` });
+    if (!c['Plates & Cups']) a.push({ t: 'warn', m: "🍽️ No plates or cups yet. Unless we're eating with our hands, someone grab a pack!" });
+    if (!mains) a.push({ t: 'warn', m: "🍛 No main dish yet. Dessert for dinner is a bold strategy..." });
+    if (sweets >= 2 && sweets > mains) a.push({ t: 'warn', m: `🍰 Sugar rush incoming: ${sweets} desserts vs ${mains} main${mains === 1 ? '' : 's'}. Who's bringing real food?` });
+    if (mains >= 3 && !sweets) a.push({ t: 'warn', m: `🍛 ${mains} mains and not a single dessert. Who's bringing the sweet ending?` });
+    if (total >= 3 && !sides) a.push({ t: 'warn', m: "🥨 No snacks or sides. Every main deserves a sidekick!" });
+    if (!a.length) a.push({ t: 'ok', m: "✨ Beautifully balanced! This table is ready for a group photo." });
+    return a.slice(0, 3);
+  }
+  const ALERT_CLS = {
+    warn: 'bg-amber-400/10 border-amber-400/30 text-amber-100',
+    ok:   'bg-emerald-400/10 border-emerald-400/30 text-emerald-100',
+    info: 'bg-sky-400/10 border-sky-400/30 text-sky-100'
+  };
+
+  // ---------- Render ----------
+  function card(i) {
+    const c = CATS[i.category] || CATS['Snacks & Sides'];
+    const on = hyped.has(i.id);
+    return `<article class="glass rounded-2xl p-4 flex gap-3 items-center ${seen.has(i.id) ? '' : 'card-in'}" style="border-left:4px solid ${c.color}">
+      <div class="text-3xl shrink-0">${c.emoji}</div>
+      <div class="min-w-0 flex-1">
+        <h3 dir="auto" class="font-semibold text-base break-words">${esc(i.dish_name)}</h3>
+        <p class="text-sm text-slate-300 flex gap-1.5 items-start"><span>👤</span><span dir="auto" class="min-w-0 break-words">${esc(i.teacher_name)}</span></p>
+        <div class="flex flex-wrap items-center gap-2 mt-1.5">
+          <span class="text-xs font-medium" style="color:${c.color}">${esc(i.category)}</span>
+          ${i.notes ? `<span dir="auto" class="text-xs px-2 py-0.5 rounded-full bg-white/10 text-slate-200 break-words">${esc(i.notes)}</span>` : ''}
+        </div>
+      </div>
+      <button class="hype ${on ? 'on' : ''} ${bumpId === i.id ? 'bump' : ''}" data-id="${esc(i.id)}" aria-label="Hype this dish"><span>🔥</span><b>${Number(i.hype_count) || 0}</b></button>
+    </article>`;
+  }
+
+  function render() {
+    const c = Object.fromEntries(CAT_KEYS.map(k => [k, 0]));
+    items.forEach(i => { if (c[i.category] !== undefined) c[i.category]++; });
+    const total = items.length;
+    $('sDishes').textContent = total;
+    $('sPeople').textContent = new Set(items.map(i => (i.teacher_name || '').trim().toLowerCase())).size;
+    $('sHype').textContent = items.reduce((s, i) => s + (Number(i.hype_count) || 0), 0);
+    CAT_KEYS.forEach((k, n) => { $('seg' + n).style.width = total ? (c[k] / total * 100) + '%' : '0%'; });
+    $('legend').innerHTML = CAT_KEYS.map(k => `<span>${CATS[k].emoji} ${esc(k)} <b class="text-white">${c[k]}</b></span>`).join('');
+    $('alerts').innerHTML = alerts(c, total).map(a => `<div class="rounded-2xl border px-3.5 py-2.5 text-sm ${ALERT_CLS[a.t]}">${esc(a.m)}</div>`).join('');
+    $('feed').innerHTML = total ? items.map(card).join('') :
+      `<div class="glass rounded-2xl p-8 text-center text-slate-300"><div class="text-4xl mb-2">🍲</div>Nothing here yet. Add your dish above and start the party!</div>`;
+    items.forEach(i => seen.add(i.id));
+  }
+
+  // ---------- Data ----------
+  const sortItems = () => items.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+  function upsert(row) {
+    const idx = items.findIndex(i => i.id === row.id);
+    if (idx >= 0) items[idx] = row; else items.push(row);
+    sortItems();
+  }
+
+  async function load() {
+    if (!db) return render();
+    const { data, error } = await db.from('potluck_items').select('*').order('created_at', { ascending: false });
+    if (error) { toast('Could not load dishes: ' + error.message, 'err'); return; }
+    items = data || [];
+    render();
+  }
+
+  function setLive(ok) {
+    $('dot').className = 'w-2 h-2 rounded-full inline-block ' + (ok ? 'bg-emerald-400 live-dot' : 'bg-slate-500');
+    $('liveTxt').textContent = ok ? 'Live' : 'Reconnecting…';
+  }
+
+  function subscribe() {
+    db.channel('potluck-live')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'potluck_items' }, p => {
+        if (p.eventType === 'DELETE') items = items.filter(i => i.id !== (p.old && p.old.id));
+        else upsert(p.new);
+        render();
+      })
+      .subscribe(status => setLive(status === 'SUBSCRIBED'));
+  }
+
+  // ---------- Form ----------
+  function buildChips() {
+    $('cats').innerHTML = CAT_KEYS.map(k => `<button type="button" role="radio" aria-checked="${k === selCat}" class="chip ${k === selCat ? 'on' : ''}" style="--c:${CATS[k].color}" data-cat="${esc(k)}">${CATS[k].emoji} ${esc(k)}</button>`).join('');
+    $('tags').innerHTML = TAGS.map(t => `<button type="button" class="chip" data-tag="${t}" style="font-size:13px;padding:6px 10px">${t}</button>`).join('');
+    $('bar').innerHTML = CAT_KEYS.map((k, n) => `<div id="seg${n}" style="width:0;background:${CATS[k].color};transition:width .7s ease"></div>`).join('');
+  }
+
+  $('cats').addEventListener('click', e => {
+    const b = e.target.closest('[data-cat]'); if (!b) return;
+    selCat = b.dataset.cat;
+    document.querySelectorAll('#cats .chip').forEach(x => { const on = x.dataset.cat === selCat; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); });
+  });
+
+  $('tags').addEventListener('click', e => {
+    const b = e.target.closest('[data-tag]'); if (!b) return;
+    const parts = $('notes').value.split(',').map(s => s.trim()).filter(Boolean);
+    const i = parts.findIndex(p => p.toLowerCase() === b.dataset.tag.toLowerCase());
+    if (i >= 0) parts.splice(i, 1); else parts.push(b.dataset.tag);
+    $('notes').value = parts.join(', ');
+  });
+
+  $('form').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!db) { toast('Add your Supabase keys at the top of the script first.', 'err'); return; }
+    const teacher_name = $('name').value.trim();
+    const dish_name = $('dish').value.trim();
+    const notes = $('notes').value.trim() || null;
+    if (!teacher_name || !dish_name) { toast('Please add your name and a dish.', 'err'); return; }
+
+    $('btn').disabled = true; $('btnTxt').textContent = 'Adding…';
+    const { data, error } = await db.from('potluck_items').insert({ teacher_name, dish_name, category: selCat, notes }).select().single();
+    $('btn').disabled = false; $('btnTxt').textContent = 'Add to the table';
+    if (error) { toast('Could not add dish: ' + error.message, 'err'); return; }
+
+    store.set('potluck_name', teacher_name);
+    hyped.add(data.id); saveHyped();           // the new dish already carries its author's first 🔥
+    upsert(data); render();
+    $('dish').value = ''; $('notes').value = '';
+    toast('Yum! Your dish is on the table 🎉');
+    if (typeof confetti === 'function') {
+      confetti({ particleCount: 140, spread: 80, origin: { y: .7 } });
+      setTimeout(() => confetti({ particleCount: 70, angle: 60, spread: 60, origin: { x: 0, y: .75 } }), 200);
+      setTimeout(() => confetti({ particleCount: 70, angle: 120, spread: 60, origin: { x: 1, y: .75 } }), 200);
+    }
+    $('feed').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  // ---------- Hype ----------
+  $('feed').addEventListener('click', async e => {
+    const b = e.target.closest('.hype'); if (!b) return;
+    const id = b.dataset.id;
+    const it = items.find(x => x.id === id); if (!it) return;
+    if (hyped.has(id)) { toast('You already hyped this one 🔥'); return; }
+    if (!db) return;
+
+    const prev = Number(it.hype_count) || 0;
+    hyped.add(id); saveHyped();
+    it.hype_count = prev + 1;
+    bumpId = id; render(); bumpId = null;
+    if (typeof confetti === 'function') {
+      const r = b.getBoundingClientRect();
+      confetti({ particleCount: 24, spread: 55, startVelocity: 22, scalar: .7, colors: ['#f97316', '#facc15', '#ef4444'],
+        origin: { x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height / 2) / innerHeight } });
+    }
+
+    const { error } = await db.from('potluck_items').update({ hype_count: prev + 1 }).eq('id', id);
+    if (error) {
+      hyped.delete(id); saveHyped();
+      const cur = items.find(x => x.id === id); if (cur) cur.hype_count = prev;
+      render(); toast('Could not send hype: ' + error.message, 'err');
+    }
+  });
+
+  // ---------- QR modal ----------
+  function openQR() {
+    const url = window.location.href;
+    $('qr').innerHTML = '';
+    try {
+      new QRCode($('qr'), { text: url, width: 208, height: 208, colorDark: '#0b1020', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+    } catch (err) { $('qr').textContent = 'QR failed to load. Share the link instead.'; }
+    $('qrUrl').textContent = url;
+    $('shareBtn').style.display = navigator.share ? '' : 'none';
+    $('modal').classList.remove('hidden');
+  }
+  const closeQR = () => $('modal').classList.add('hidden');
+  $('qrBtn').addEventListener('click', openQR);
+  $('qrClose').addEventListener('click', closeQR);
+  $('modal').addEventListener('click', e => { if (e.target === $('modal')) closeQR(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeQR(); });
+  $('copyBtn').addEventListener('click', async () => {
+    const url = window.location.href;
+    try { await navigator.clipboard.writeText(url); toast('Link copied ✅'); }
+    catch (err) {
+      const t = document.createElement('textarea'); t.value = url; document.body.appendChild(t); t.select();
+      try { document.execCommand('copy'); toast('Link copied ✅'); } catch (e2) { toast('Press and hold the link to copy', 'e
